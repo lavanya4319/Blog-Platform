@@ -1,4 +1,4 @@
-const API = "https://blog-platform-m0zs.onrender.com/api";
+const API = "https://blog-platform-1-v2yh.onrender.com/api";
 let currentUser = null;
 let postsData = [];
 

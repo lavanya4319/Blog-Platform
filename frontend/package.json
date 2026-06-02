@@ -1,0 +1,12 @@
+{
+  "name": "blog-platform-frontend",
+  "version": "1.0.0",
+  "description": "Frontend for the Blog Platform",
+  "private": true,
+  "scripts": {
+    "start": "npx http-server . -p 3000 -c-1 --cors --open"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}

@@ -4,7 +4,7 @@
     <title>Dashboard</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body onload="ensureAuth().then(getPosts)">
+<body onload="ensureAuth()">
 
 <div class="container">
     <div class="dashboard-header">
@@ -12,7 +12,10 @@
             <h2>Dashboard</h2>
             <p id="welcome"></p>
         </div>
-        <button onclick="logout()">Logout</button>
+        <div>
+            <button onclick="window.location='posts.html'">All Posts</button>
+            <button onclick="logout()">Logout</button>
+        </div>
     </div>
 
     <h3>Create Post</h3>
@@ -20,9 +23,6 @@
     <input type="text" id="title" placeholder="Title">
     <textarea id="content" placeholder="Content"></textarea>
     <button onclick="createPost()">Post</button>
-
-    <h3>All Posts</h3>
-    <div id="posts"></div>
 </div>
 
 <script src="script.js"></script>

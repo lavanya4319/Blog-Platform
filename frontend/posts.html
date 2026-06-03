@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>All Posts</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body onload="ensureAuth().then(getPosts)">
+
+<div class="container">
+    <div class="dashboard-header">
+        <div>
+            <h2>All Posts</h2>
+            <p id="welcome"></p>
+        </div>
+        <div>
+            <button onclick="window.location='dashboard.html'">Dashboard</button>
+            <button onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div id="posts"></div>
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>

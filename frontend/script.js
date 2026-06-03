@@ -1,4 +1,6 @@
-const API = "https://blog-platform-1-v2yh.onrender.com/api";
+const LOCAL_API = "http://127.0.0.1:5000/api";
+const REMOTE_API = "https://blog-platform-1-v2yh.onrender.com/api";
+const API = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? LOCAL_API : REMOTE_API;
 let currentUser = null;
 let postsData = [];
 
@@ -90,6 +92,45 @@ function logout() {
     window.location = "login.html";
 }
 
+function toggleOptions(elementId) {
+    const menu = document.getElementById(elementId);
+    if (menu) {
+        menu.classList.toggle("show");
+    }
+}
+
+document.addEventListener("click", event => {
+    const target = event.target.closest("button[data-action]");
+    if (!target) return;
+
+    const action = target.dataset.action;
+    const postId = target.dataset.postId;
+    const commentId = target.dataset.commentId;
+
+    console.log("Action clicked:", action, { postId, commentId });
+
+    switch (action) {
+        case "toggle-post-options":
+            toggleOptions(`options-${postId}`);
+            break;
+        case "toggle-comment-options":
+            toggleOptions(`comment-options-${commentId}`);
+            break;
+        case "edit-post":
+            editPost(postId);
+            break;
+        case "delete-post":
+            deletePost(postId);
+            break;
+        case "edit-comment":
+            editComment(postId, commentId);
+            break;
+        case "delete-comment":
+            deleteComment(postId, commentId);
+            break;
+    }
+});
+
 async function register() {
     const data = {
         name: document.getElementById("name").value.trim(),
@@ -167,6 +208,11 @@ async function getPosts() {
         const posts = await fetchJson(`${API}/posts`);
         postsData = posts;
 
+        const postsContainer = document.getElementById("posts");
+        if (!postsContainer) {
+            return postsData;
+        }
+
         let output = "";
 
         posts.forEach(post => {
@@ -177,10 +223,15 @@ async function getPosts() {
                             <h3>${post.title}</h3>
                             <small>By ${post.author}</small>
                         </div>
-                        ${currentUser && currentUser._id === post.authorId ? `
+                        ${currentUser ? `
                             <div class="post-actions">
-                                <button class="small" onclick="editPost('${post._id}')">Edit</button>
-                                <button class="small danger" onclick="deletePost('${post._id}')">Delete</button>
+                                <div class="options-menu">
+                                    <button type="button" class="options-btn" onclick="toggleOptions('options-${post._id}')">⋮</button>
+                                    <div id="options-${post._id}" class="options-dropdown">
+                                        <button type="button" class="option-item" onclick="editPost('${post._id}')">Edit</button>
+                                        <button type="button" class="option-item danger" onclick="deletePost('${post._id}')">Delete</button>
+                                    </div>
+                                </div>
                             </div>
                         ` : ""}
                     </div>
@@ -192,15 +243,19 @@ async function getPosts() {
                             .map(c => `
                                 <div class="comment">
                                     <span><b>${c.user}:</b> ${c.text}</span>
-                                    ${currentUser && (currentUser._id === c.userId || currentUser._id === post.authorId)
-                                        ? `<button class="small danger" onclick="deleteComment('${post._id}', '${c._id}')">Delete</button>`
-                                        : ""}
+                                    ${currentUser ? `<div class="options-menu">
+                                            <button type="button" class="options-btn" onclick="toggleOptions('comment-options-${c._id}')">⋮</button>
+                                            <div id="comment-options-${c._id}" class="options-dropdown">
+                                                <button type="button" class="option-item" onclick="editComment('${post._id}', '${c._id}')">Edit</button>
+                                                <button type="button" class="option-item danger" onclick="deleteComment('${post._id}', '${c._id}')">Delete</button>
+                                            </div>
+                                        </div>` : ""}
                                 </div>
                             `)
                             .join("")}
                         <div class="comment-form">
                             <input type="text" id="comment-${post._id}" placeholder="Add a comment...">
-                            <button onclick="addComment('${post._id}')">Comment</button>
+                            <button type="button" onclick="addComment('${post._id}')">Comment</button>
                         </div>
                         <div class="error" id="comment-error-${post._id}"></div>
                     </div>
@@ -277,18 +332,54 @@ async function deletePost(postId) {
     }
 }
 
+async function editComment(postId, commentId) {
+    console.log("Editing comment", { postId, commentId });
+    const post = postsData.find(p => p._id === postId);
+    if (!post) {
+        showError("message", "Post not found.");
+        return;
+    }
+
+    const comment = post.comments.find(c => c._id === commentId);
+    if (!comment) {
+        showError("message", "Comment not found.");
+        return;
+    }
+
+    const newText = prompt("Edit comment", comment.text);
+    if (!newText || newText.trim() === "") {
+        return;
+    }
+
+    try {
+        const response = await fetchJson(`${API}/posts/${postId}/comment/${commentId}`, {
+            method: "PUT",
+            headers: authHeaders(),
+            body: JSON.stringify({ text: newText.trim() })
+        });
+        console.log("editComment response", response);
+        await getPosts();
+    } catch (err) {
+        console.error("editComment error", err);
+        showError("message", err.message || "Comment edit failed.");
+    }
+}
+
 async function deleteComment(postId, commentId) {
+    console.log("Deleting comment", { postId, commentId });
     if (!confirm("Delete this comment?")) {
         return;
     }
 
     try {
-        await fetchJson(`${API}/posts/${postId}/comment/${commentId}`, {
+        const response = await fetchJson(`${API}/posts/${postId}/comment/${commentId}`, {
             method: "DELETE",
             headers: authHeaders()
         });
-        getPosts();
+        console.log("deleteComment response", response);
+        await getPosts();
     } catch (err) {
-        showError("message", err.message);
+        console.error("deleteComment error", err);
+        showError("message", err.message || "Comment delete failed.");
     }
 }

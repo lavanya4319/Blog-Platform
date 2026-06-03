@@ -4,7 +4,7 @@ const auth = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-router.post("/", auth, async (req, res) => {
+router.post("/", auth, async (req, res, next) => {
     try {
         const { title, content } = req.body;
 
@@ -20,10 +20,9 @@ router.post("/", auth, async (req, res) => {
         });
 
         await post.save();
-
         res.json(post);
     } catch (err) {
-        res.status(500).json({ message: "Server error" });
+        next(err);
     }
 });
 
@@ -36,16 +35,12 @@ router.get("/", async (req, res) => {
     }
 });
 
-router.put("/:id", auth, async (req, res) => {
+router.put("/:id", auth, async (req, res, next) => {
     try {
         const post = await Post.findById(req.params.id);
 
         if (!post) {
             return res.status(404).json({ message: "Post not found" });
-        }
-
-        if (post.authorId !== req.user.id) {
-            return res.status(403).json({ message: "Unauthorized" });
         }
 
         const { title, content } = req.body;
@@ -58,10 +53,9 @@ router.put("/:id", auth, async (req, res) => {
         post.content = content;
 
         await post.save();
-
         res.json(post);
     } catch (err) {
-        res.status(500).json({ message: "Server error" });
+        next(err);
     }
 });
 
@@ -71,10 +65,6 @@ router.delete("/:id", auth, async (req, res) => {
 
         if (!post) {
             return res.status(404).json({ message: "Post not found" });
-        }
-
-        if (post.authorId !== req.user.id) {
-            return res.status(403).json({ message: "Unauthorized" });
         }
 
         await post.deleteOne();
@@ -113,6 +103,34 @@ router.post("/:id/comment", auth, async (req, res) => {
     }
 });
 
+router.put("/:postId/comment/:commentId", auth, async (req, res) => {
+    try {
+        const post = await Post.findById(req.params.postId);
+
+        if (!post) {
+            return res.status(404).json({ message: "Post not found" });
+        }
+
+        const comment = post.comments.id(req.params.commentId);
+
+        if (!comment) {
+            return res.status(404).json({ message: "Comment not found" });
+        }
+
+        const { text } = req.body;
+        if (!text) {
+            return res.status(400).json({ message: "Comment text is required" });
+        }
+
+        comment.text = text;
+        await post.save();
+
+        res.json(post);
+    } catch (err) {
+        res.status(500).json({ message: "Server error" });
+    }
+});
+
 router.delete("/:postId/comment/:commentId", auth, async (req, res) => {
     try {
         const post = await Post.findById(req.params.postId);
@@ -127,11 +145,7 @@ router.delete("/:postId/comment/:commentId", auth, async (req, res) => {
             return res.status(404).json({ message: "Comment not found" });
         }
 
-        if (comment.userId !== req.user.id && post.authorId !== req.user.id) {
-            return res.status(403).json({ message: "Unauthorized" });
-        }
-
-        comment.remove();
+        post.comments = post.comments.filter(c => c._id.toString() !== req.params.commentId);
         await post.save();
 
         res.json(post);
